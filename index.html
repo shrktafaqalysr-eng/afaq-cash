@@ -111,6 +111,9 @@ dialog h3{margin:0 0 8px}
 .inst ol{margin:6px 0;padding-inline-start:22px}.inst li{margin:3px 0}
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.role,.hbtn,.top img{flex:none}@media(max-width:600px){.top{gap:8px}.top h1{display:none}.role{padding:2px 8px;font-size:12px}.hbtn{padding:0 9px;min-height:32px;font-size:12.5px}}@media(max-width:380px){.role{display:none}}
 [hidden]{display:none!important}
+.pend{border:1.5px solid var(--gold);background:light-dark(#fff8e4,#211c10);border-radius:12px;padding:12px 14px;margin-top:10px}
+.doc{border:1px dashed var(--gold);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px;background:light-dark(#fffbf0,#1a1710)}
+.st-wait{background:#c9a24a33;color:var(--gold2)}
 .sync{max-width:900px;margin:6px auto 0;font-size:12.5px;color:#bfb39a}.sync.ok{color:#5fd08f}.sync.err{color:#ff8a7a}
 #setDlg label{display:block;font-size:14px;margin:8px 0 4px}#setDlg .note{font-size:13px;color:var(--mut);margin:6px 0}#setDlg a.lnk{color:var(--gold2);font-weight:700;word-break:break-all}
 .arch{cursor:pointer}.arch.cur{background:light-dark(#fbf6e8,#1e1b14);border-radius:8px;padding-inline:8px}
@@ -124,6 +127,7 @@ dialog h3{margin:0 0 8px}
     <span class="role" id="roleLbl">أمين الصندوق</span>
     <button class="hbtn" id="showInst" aria-label="طريقة التثبيت على الشاشة الرئيسية">تثبيت</button>
     <button class="hbtn" id="openSet" aria-label="الإعدادات">⚙ الربط</button>
+    <button class="hbtn" id="refresh" aria-label="تحديث">⟳ تحديث</button>
   </div>
   <div class="sync" id="sync">● وضع محلي</div>
   <div class="pager">
@@ -161,7 +165,8 @@ dialog h3{margin:0 0 8px}
       <div><input id="note" placeholder="البيان (مثال: استلام من زبون / شراء مواد)" aria-label="البيان" maxlength="200"></div>
     </form>
     <button class="btn gold full" id="add" disabled>تسجيل القيد</button>
-    <button class="btn full" id="hand">تسليم الوارد للمدير وتصفير القاصة</button>
+    <div class="pend" id="pend" hidden><div id="pendTxt"></div><button class="btn ghost" id="pendCancel" style="margin-top:8px">إلغاء طلب التسليم</button></div>
+    <button class="btn full" id="hand">طلب تسليم الوارد للمدير</button>
     <a class="wa" id="waLink" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2-.2-.2-.4-.3Z"/></svg>
       إرسال رابط المدير بالواتساب
@@ -170,11 +175,21 @@ dialog h3{margin:0 0 8px}
 
   <section class="card" id="mgr" hidden>
     <h2><span class="live"></span> متابعة مباشرة <span>تتحدث تلقائياً عند كل قيد</span></h2>
-    <button class="btn gold full" id="recv">استلام المبلغ وتصفير القاصة</button>
+    <div class="pend" id="mReq" hidden>
+      <b style="font-size:17px">طلب تسليم من أمين الصندوق</b>
+      <div id="mReqTxt" style="margin:4px 0 8px"></div>
+      <label style="font-size:14px">المبلغ المستلم فعلياً</label>
+      <input id="mAmt" inputmode="numeric" class="num" style="text-align:right">
+      <label style="font-size:14px;display:block;margin-top:8px">ملاحظة (اختياري)</label>
+      <input id="mNote" maxlength="200">
+      <div class="acts" style="margin-top:10px"><button class="btn gold" id="mOk">موافقة واستلام ✓</button><button class="btn ghost" id="mNo">رفض</button></div>
+    </div>
+    <button class="btn full" id="recv" style="margin-top:10px">استلام مباشر وتصفير القاصة</button>
   </section>
 
   <section class="card">
     <h2>قيود اليوم <span id="cnt"></span> <span id="stat"></span></h2>
+    <div class="doc" id="doc" hidden></div>
     <div class="acts" style="margin-bottom:10px">
       <button class="btn" id="pdf">طباعة A4</button>
       <button class="btn ghost" id="today" hidden>العودة لليوم الحالي</button>
@@ -212,7 +227,14 @@ dialog h3{margin:0 0 8px}
     <button class="btn ghost" id="setOff">فصل الربط</button>
     <button class="btn ghost" id="setClose">إغلاق</button>
   </div>
-  <a class="wa" id="waTok" target="_blank" rel="noopener" hidden>إرسال رابط المدير مع الربط بالواتساب</a>
+  <a class="wa" id="waTok" target="_blank" rel="noopener" hidden>إرسال رابط المدير مع الربط (07811101188)</a>
+  <a class="wa" id="waTok2" target="_blank" rel="noopener" hidden style="background:#128c4a">إرسال رابط المدير لمدير آخر (اختيار من الواتساب)</a>
+  <div id="updBox" hidden style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
+    <b>تحديث التطبيق</b>
+    <p class="note">نزّل ملف التحديث اللي يوصلك، واضغط الزر واختاره. التطبيق يرفعه بالاسم الصحيح وحده، حتى لو كان اسمه بيه رقم مثل index (3).html.</p>
+    <label class="btn gold" style="display:inline-flex;align-items:center;cursor:pointer">📥 اختيار ملف التحديث<input type="file" id="upd" multiple accept=".html,.htm,.json,.js,.png,text/html" hidden></label>
+    <div class="note" id="updSt"></div>
+  </div>
   <p class="note">تنبيه: الرمز يفتح حساب GitHub مالتك، لا تدزه لأحد غير المدير.</p>
 </dialog>
 <div class="toast" id="toast"></div>
@@ -235,7 +257,7 @@ window.ROLE = location.hash.indexOf('#manager')===0 ? 'manager' : 'cashier';
 {
 const LOGO=document.getElementById('logo').src;
 const BASE=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
-const MGR_URL=location.href.replace(/#.*$/,'')+'#manager',WA_NUM='9647811101188';
+const MGR_URL=BASE+'#manager',WA_NUM='9647811101188';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(+n||0).toLocaleString('en-US');
@@ -254,7 +276,7 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clear
 function ask(title,body,extra='',yes='تأكيد',noBtn=true){return new Promise(res=>{$('dT').textContent=title;$('dB').textContent=body;$('dX').innerHTML=extra;$('dYes').textContent=yes;$('dNo').hidden=!noBtn;const d=$('dlg');
   const done=v=>{d.close();$('dYes').onclick=$('dNo').onclick=null;res(v)};$('dYes').onclick=()=>done(true);$('dNo').onclick=()=>done(false);d.showModal()})}
 function totals(c){let i=0,o=0;(c?.entries||[]).forEach(e=>e.type==='in'?i+=e.amt:o+=e.amt);const op=+c?.opening||0;return{op,i,o,b:op+i-o}}
-const stLbl=c=>!c?'':!c.closed?['مفتوحة','st-open']:c.status==='carried'?['مرحّلة لليوم التالي','st-carry']:c.status==='handed'?['سلّمها أمين الصندوق','st-done']:['استلمها المدير','st-done'];
+const stLbl=c=>!c?'':!c.closed&&c.handReq?['بانتظار موافقة المدير','st-wait']:!c.closed?['مفتوحة','st-open']:c.approval?['استلمها المدير ✓','st-done']:c.status==='carried'?['مرحّلة لليوم التالي','st-carry']:c.status==='handed'?['سلّمها أمين الصندوق','st-done']:['استلمها المدير','st-done'];
 
 /* install guide */
 const OS={ios:`<ol><li>افتح الرابط في <b>Safari</b> (إذا فتح داخل الواتساب: اضغط ⋯ ثم «فتح في Safari»).</li><li>اضغط زر المشاركة <b>⬆︎</b> أسفل الشاشة.</li><li>اختر <b>«إضافة إلى الشاشة الرئيسية»</b> ثم «إضافة».</li></ol>`,
@@ -273,13 +295,27 @@ $('hideInst').onclick=()=>{$('inst').hidden=true;ls.set('afaq_inst','1')};
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(!ls.get('afaq_inst')&&!standalone)$('inst').hidden=false;
 
-function setRole(){const m=isMgr();$('roleLbl').textContent=m?'المدير':'أمين الصندوق';render()}
+const mgrName=()=>ls.get('afaq_mgr_name')||'';
+function setRole(){const m=isMgr();$('roleLbl').textContent=m?('المدير: '+(mgrName()||'—')):'أمين الصندوق';render()}
+async function askName(force){if(!isMgr()||(mgrName()&&!force))return;
+  for(;;){const ok=await ask('اسم المدير','اكتب اسمك حتى ينحفظ بكل استلام توافق عليه:','<input id="mgrN" maxlength="40" placeholder="مثال: أبو علي" value="'+esc(mgrName())+'">','حفظ',!!mgrName());
+    const v=($('mgrN')?.value||'').trim().slice(0,40);if(v){ls.set('afaq_mgr_name',v);setRole();toast('أهلاً '+v);return}if(!ok&&mgrName())return}}
+$('roleLbl').style.cursor='pointer';$('roleLbl').onclick=()=>askName(true);
 
 function render(){
   const m=isMgr(),c=view(),isCur=c&&c.id===curId,t=totals(c),es=c?.entries||[];
   $('entry').hidden=m||!isCur;$('mgr').hidden=!m||!isCur;
   document.querySelectorAll('.ent-only').forEach(e=>e.hidden=m||!isCur);
   $('bal').textContent=fmt(t.b);$('tin').textContent=fmt(t.i);$('tout').textContent=fmt(t.o);
+  const rq=isCur?c.handReq:null;
+  $('pend').hidden=m||!rq;$('hand').hidden=!!rq;
+  if(rq&&!m)$('pendTxt').textContent='⏳ بانتظار موافقة المدير على استلام '+fmt(rq.amt)+' د.ع — أُرسل الطلب الساعة '+tFmt(rq.at)+'. لا يمكن تسجيل قيود جديدة حتى يوافق المدير أو تلغي الطلب.';
+  $('mReq').hidden=!m||!rq;
+  if(rq&&m){$('mReqTxt').textContent='يطلب تسليم '+fmt(rq.amt)+' د.ع — الساعة '+tFmt(rq.at)+' · وارد '+fmt(rq.tin)+' · صادر '+fmt(rq.tout);if(document.activeElement!==$('mAmt')&&$('mAmt').dataset.req!==String(rq.at)){$('mAmt').value=fmt(rq.amt);$('mAmt').dataset.req=rq.at;$('mNote').value=''}}
+  const ap=c?.approval,rj=isCur&&!rq?c.lastReject:null,dc=$('doc');
+  if(ap){dc.hidden=false;dc.innerHTML='📄 <b>وثيقة استلام رقم '+esc(c.id.slice(1))+'</b><br>'+(ap.reqAt?'طلب أمين الصندوق التسليم: '+esc(dShort(ap.reqAt))+' '+esc(tFmt(ap.reqAt))+' بمبلغ <span class="num">'+fmt(ap.reqAmt)+'</span><br>':'')+'وافق المدير'+(ap.by?' <b>'+esc(ap.by)+'</b>':'')+' واستلم: '+esc(dShort(ap.at))+' '+esc(tFmt(ap.at))+' — المبلغ المستلم <b class="num">'+fmt(ap.got)+'</b> د.ع'+(ap.got!==ap.reqAmt&&ap.reqAt?' (فرق <span class="num">'+fmt(ap.got-ap.reqAmt)+'</span>)':'')+(ap.note?'<br>ملاحظة المدير: '+esc(ap.note):'')}
+  else if(rj&&!m){dc.hidden=false;dc.innerHTML='❌ رفض المدير'+(rj.by?' '+esc(rj.by):'')+' طلب التسليم الساعة '+esc(tFmt(rj.at))+(rj.note?' — '+esc(rj.note):'')}
+  else dc.hidden=true;
   const ix=all.findIndex(x=>x.id===c?.id);
   $('prev').disabled=ix<0||ix>=all.length-1;$('next').disabled=ix<=0;$('today').hidden=isCur||!curId;
   $('dayLbl').innerHTML=c?esc(dFmt(c.openedAt))+'<small>'+(isCur?'اليوم الحالي':'يوم سابق — للعرض فقط')+'</small>':'—<small></small>';
@@ -307,7 +343,7 @@ $('arch').onclick=e=>{const a=e.target.closest('[data-a]');if(a)go(a.dataset.a)}
 /* entry */
 const amtEl=$('amt'),noteEl=$('note');
 const amtVal=()=>+(amtEl.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,''))||0;
-function chk(){const a=amtVal();$('amtHint').textContent=a?fmt(a)+' د.ع':'';$('add').disabled=!(a>0&&db&&cur())||busy}
+function chk(){const a=amtVal();$('amtHint').textContent=a?fmt(a)+' د.ع':'';$('add').disabled=!(a>0&&db&&cur())||busy||!!cur()?.handReq}
 amtEl.addEventListener('input',chk);
 const pick=t=>{type=t;$('bIn').setAttribute('aria-pressed',t==='in');$('bOut').setAttribute('aria-pressed',t==='out')};
 $('bIn').onclick=()=>pick('in');$('bOut').onclick=()=>pick('out');
@@ -330,34 +366,47 @@ $('rows').addEventListener('click',async ev=>{
 });
 
 /* close a day and open a new one */
-async function closeDay(status,received,note,opening=0){
+async function closeDay(status,received,note,opening=0,extra={}){
   const c=cur(),t=totals(c),nid='c'+Date.now();
-  await db.doc('cycles/'+c.id).update({closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,received,recvNote:note});
+  await db.doc('cycles/'+c.id).update({closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,received,recvNote:note,handReq:null,...extra});
   await db.doc('cycles/'+nid).set({openedAt:Date.now(),opening,entries:[],closed:false});
   await db.doc('meta/state').set({cycle:nid});
   return{t,c};
 }
 $('hand').onclick=async()=>{
-  const c=cur();if(!c||busy)return;const t=totals(c);
-  if(!(await ask('تسليم الوارد للمدير','سيتم تسليم '+fmt(t.b)+' د.ع للمدير وتصفير القاصة، ويبدأ يوم جديد من الصفر.','','تسليم وتصفير')))return;
+  const c=cur();if(!c||busy||c.handReq)return;const t=totals(c);
+  if(!(await ask('طلب تسليم للمدير','سيُرسل طلب للمدير لاستلام '+fmt(t.b)+' د.ع. القاصة تتصفر بعد موافقة المدير فقط، ويطلعلك وصل استلام موثّق.','','إرسال الطلب')))return;
   busy=true;render();
-  try{await closeDay('handed',t.b,'سلّمها أمين الصندوق');busy=false;render();
-    const txt='تسليم صندوق آفاق اليسر\n'+dFmt(c.openedAt)+'\nالوارد: '+fmt(t.i+t.op)+'\nالصادر: '+fmt(t.o)+'\nالمبلغ المسلَّم: '+fmt(t.b)+' د.ع\n'+MGR_URL;
-    await ask('تم التسليم ✓','القاصة الآن صفر. أبلغ المدير بالواتساب:','<a class="wa" href="'+esc(wa(txt))+'" target="_blank" rel="noopener">إرسال إشعار التسليم للمدير</a>','إغلاق',false);
-  }catch{busy=false;render();toast('تعذّر التسليم، حاول مجدداً')}
+  try{await db.doc('cycles/'+c.id).update({handReq:{at:Date.now(),amt:t.b,tin:t.i+t.op,tout:t.o},lastReject:null});busy=false;render();
+    const txt='طلب تسليم صندوق آفاق اليسر\n'+dFmt(c.openedAt)+'\nالوارد: '+fmt(t.i+t.op)+'\nالصادر: '+fmt(t.o)+'\nالمبلغ: '+fmt(t.b)+' د.ع\nيرجى فتح صندوق المدير والموافقة على الاستلام.';
+    await ask('تم إرسال الطلب ✓','بانتظار موافقة المدير. أبلغه بالواتساب:','<a class="wa" href="'+esc(wa(txt))+'" target="_blank" rel="noopener">إرسال إشعار للمدير</a>','إغلاق',false);
+  }catch{busy=false;render();toast('تعذّر إرسال الطلب، حاول مجدداً')}
 };
-$('recv').onclick=async()=>{
+$('pendCancel').onclick=async()=>{const c=cur();if(!c?.handReq)return;
+  if(!(await ask('إلغاء طلب التسليم','هل تريد سحب طلب التسليم؟')))return;
+  try{await db.doc('cycles/'+c.id).update({handReq:null});toast('تم إلغاء الطلب')}catch{toast('تعذّر الإلغاء')}};
+$('mOk').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}const c=cur(),rq=c?.handReq;if(!rq||busy)return;
+  const got=+($('mAmt').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''))||0,note=$('mNote').value.trim().slice(0,200);
+  if(!(await ask('تأكيد الاستلام','تأكيد استلام '+fmt(got)+' د.ع وتصفير القاصة؟','','موافقة')))return;
+  busy=true;render();
+  try{await closeDay('received',got,note,0,{approval:{at:Date.now(),reqAt:rq.at,reqAmt:rq.amt,got,note,by:mgrName()}});toast('تمت الموافقة — القاصة صفر')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
+  busy=false;render()};
+$('mNo').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}const c=cur();if(!c?.handReq)return;
+  const ok=await ask('رفض طلب التسليم','سبب الرفض (يظهر لأمين الصندوق):','<input id="rjN" maxlength="200" placeholder="مثال: المبلغ ناقص، راجع القيود">','رفض');if(!ok)return;
+  const note=($('rjN').value||'').trim().slice(0,200);
+  try{await db.doc('cycles/'+c.id).update({handReq:null,lastReject:{at:Date.now(),note,by:mgrName()}});toast('تم رفض الطلب')}catch{toast('تعذّر الحفظ')}};
+$('recv').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}
   const c=cur();if(!c||busy)return;const t=totals(c);
   const ok=await ask('استلام القاصة','المتبقي حسب القيود: '+fmt(t.b)+' د.ع. بعد التأكيد يُغلق هذا اليوم وتبدأ القاصة من الصفر.',
    '<label style="font-size:14px">المبلغ المستلم فعلياً</label><input id="rAmt" inputmode="numeric" class="num" style="text-align:right" value="'+esc(fmt(t.b))+'"><label style="font-size:14px;display:block;margin-top:8px">ملاحظة (اختياري)</label><input id="rNote" maxlength="200">','استلام وتصفير');
   if(!ok)return;
   const got=+($('rAmt').value.replace(/[^\d.-]/g,''))||0,note=$('rNote').value.trim().slice(0,200);
-  busy=true;try{await closeDay('received',got,note);toast('تم الاستلام — القاصة صفر')}catch{toast('تعذّر الإغلاق، حاول مجدداً')}busy=false;render();
+  busy=true;try{await closeDay('received',got,note,0,{approval:{at:Date.now(),got,note,reqAmt:t.b,by:mgrName()}});toast('تم الاستلام — القاصة صفر')}catch{toast('تعذّر الإغلاق، حاول مجدداً')}busy=false;render();
 };
 /* day by day: open day from an earlier date rolls over with its balance carried */
 let rolling=false;
 async function roll(){
-  const c=cur();if(rolling||!db||isMgr()||!c||c.closed||sameDay(c.openedAt,Date.now()))return;
+  const c=cur();if(rolling||!db||isMgr()||!c||c.closed||c.handReq||sameDay(c.openedAt,Date.now()))return;
   rolling=true;
   try{const t=totals(c);
     if(!(c.entries||[]).length&&!t.op)await db.doc('cycles/'+c.id).update({openedAt:Date.now()});
@@ -378,8 +427,9 @@ function sheetHTML(c){
    <td class="num">${e.type==='in'?fmt(e.amt):''}</td><td class="num">${e.type==='out'?fmt(e.amt):''}</td><td class="num">${fmt(run)}</td></tr>`}).join('')||(t.op?'':'<tr><td colspan="6" style="text-align:center">لا توجد قيود</td></tr>')}
    <tr style="font-weight:700;background:#faf7ef"><td colspan="3">المجموع</td><td class="num">${fmt(t.i+t.op)}</td><td class="num">${fmt(t.o)}</td><td class="num">${fmt(t.b)}</td></tr></tbody></table>
    <div class="tot"><div>إجمالي الوارد<b class="num">${fmt(t.i+t.op)}</b></div><div>إجمالي الصادر<b class="num">${fmt(t.o)}</b></div><div>المتبقي<b class="num">${fmt(t.b)}</b></div></div>
+   ${c.approval?`<div style="margin-top:12px;border:1.5px solid #c9a24a;border-radius:6px;padding:8px 10px"><b>وثيقة استلام رقم ${esc(c.id.slice(1))}</b><br>${c.approval.reqAt?`طلب التسليم: ${esc(dShort(c.approval.reqAt))} ${esc(tFmt(c.approval.reqAt))} — المبلغ <span class="num">${fmt(c.approval.reqAmt)}</span><br>`:''}موافقة المدير${c.approval.by?' <b>'+esc(c.approval.by)+'</b>':''} الإلكترونية: ${esc(dShort(c.approval.at))} ${esc(tFmt(c.approval.at))} — المبلغ المستلم <b class="num">${fmt(c.approval.got)}</b> د.ع${c.approval.note?'<br>ملاحظة المدير: '+esc(c.approval.note):''}</div>`:''}
    ${c.closed&&c.status!=='carried'?`<p style="margin-top:12px">المبلغ المسلَّم للمدير: <b class="num">${fmt(c.received)}</b> د.ع${c.recvNote?' — '+esc(c.recvNote):''}</p>`:''}
-   <div class="sig"><div>توقيع أمين الصندوق</div><div>توقيع المدير (المستلم)</div></div>`;
+   <div class="sig"><div>توقيع أمين الصندوق</div><div>توقيع المدير (المستلم)${c.approval?.by?': '+esc(c.approval.by):''}</div></div>`;
 }
 function printDay(c){
   $('sheet').innerHTML=sheetHTML(c);
@@ -437,14 +487,41 @@ function ghDB(tok,repo){
     onSnapshot(n){const f=()=>n(snap(p));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}});
   const q=(c,o)=>({orderBy:(f,d)=>q(c,{f,d}),limit:()=>q(c,o),onSnapshot(n){const f=()=>{let docs=Object.keys(S).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).map(snap);
     if(o)docs.sort((a,b)=>(a.data()[o.f]-b.data()[o.f])*(o.d==='desc'?-1:1));n({docs,metadata:{fromCache:!synced}})};subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}});
-  return{doc,collection:c=>q(c)};
+  return{doc,collection:c=>q(c),sync:async()=>{for(let k=0;k<20&&(flushing||pending.length);k++){flush();await new Promise(z=>setTimeout(z,500))}await pull(true)}};
 }
+$('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='⟳ جارِ التحديث…';
+  try{if(db?.sync)await db.sync()}catch{}
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch{}
+  location.reload()};
+/* self-update: upload picked files to the site repo */
+const siteRepo=()=>{const h=location.hostname;if(!/\.github\.io$/.test(h))return null;const seg=location.pathname.split('/').filter(Boolean)[0];return h.split('.')[0]+'/'+(seg&&!/\.html?$/.test(seg)?decodeURIComponent(seg):h)};
+const b64buf=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const cleanName=n=>{n=n.replace(/\s*[\(\[]\d+[\)\]](?=\.[^.]+$)/,'').replace(/-\d+(?=\.[^.]+$)/,'').trim();return /\.html?$/i.test(n)?'index.html':n};
+$('upd').onchange=async e=>{
+  const files=[...e.target.files];e.target.value='';if(!files.length)return;
+  const st=m=>$('updSt').textContent=m,c=ghCfg(),repo=siteRepo();
+  if(!c){st('اربط الرمز أولاً');return}if(!repo){st('التحديث يشتغل بس من رابط الموقع على github.io');return}
+  const H={...ghH(c.t),'Content-Type':'application/json'},api=GH+'/repos/'+repo+'/contents/';
+  try{
+    for(const f of files){const name=cleanName(f.name),buf=await f.arrayBuffer();
+      if(name==='index.html'){const txt=new TextDecoder().decode(buf);if(!txt.includes('afaq_gh')||!txt.includes('صندوق'))throw new Error('هذا الملف مو ملف الصندوق: '+f.name)}
+      st('جارِ رفع '+name+'…');
+      const g=await fetch(api+encodeURIComponent(name),{headers:H,cache:'no-store'});const sha=g.ok?(await g.json()).sha:undefined;
+      const p=await fetch(api+encodeURIComponent(name),{method:'PUT',headers:H,body:JSON.stringify({message:'تحديث '+name,content:b64buf(buf),sha})});
+      if(!p.ok)throw new Error('ما گدرت أرفع '+name+' ('+p.status+')')}
+    st('جارِ تنظيف النسخ المكررة…');
+    const l=await fetch(api,{headers:H,cache:'no-store'});
+    if(l.ok)for(const it of await l.json()){if(it.type==='file'&&it.name!=='index.html'&&/^index[\s\-_]*[\(\[]?\d+[\)\]]?\.html?$/i.test(it.name)){
+      await fetch(api+encodeURIComponent(it.name),{method:'DELETE',headers:H,body:JSON.stringify({message:'حذف '+it.name,sha:it.sha})})}}
+    st('✓ تم التحديث. انتظر دقيقتين وبعدين اضغط «⟳ تحديث» — والمديرين هم يضغطون تحديث.');
+  }catch(err){st('❌ '+(err.message||'صار خطأ'))}
+};
 /* settings */
 const mgrLink=c=>MGR_URL+(c?'&t='+encodeURIComponent(c.t)+'&r='+encodeURIComponent(c.repo):'');
 function setWa(){const c=ghCfg();
   $('waLink').href=wa('السلام عليكم، هذا رابط صندوق آفاق اليسر اليومي الخاص بالمدير، تتابع منه الوارد والصادر أول بأول وتستلم القاصة:\n'+mgrLink(c));
-  $('waTok').hidden=!c;if(c)$('waTok').href=$('waLink').href;
-  $('setSt').textContent=c?'مربوط بمستودع: '+c.repo:'غير مربوط — القيود محفوظة على هذا الجهاز فقط';$('setOff').hidden=!c}
+  $('waTok').hidden=$('waTok2').hidden=!c;if(c){$('waTok').href=$('waLink').href;$('waTok2').href='https://wa.me/?text='+encodeURIComponent('السلام عليكم، هذا رابط صندوق آفاق اليسر اليومي الخاص بالمدير، افتحه بـ Chrome وسجّل اسمك:\n'+mgrLink(c))}
+  $('updBox').hidden=!c||isMgr();$('setSt').textContent=c?'مربوط بمستودع: '+c.repo:'غير مربوط — القيود محفوظة على هذا الجهاز فقط';$('setOff').hidden=!c}
 $('openSet').onclick=()=>{setWa();$('tok').value='';$('setDlg').showModal()};
 $('setClose').onclick=()=>$('setDlg').close();
 $('setOff').onclick=()=>{try{localStorage.removeItem(GHK)}catch{}location.reload()};
@@ -487,11 +564,12 @@ async function newCycle(){const nid='c'+Date.now();await db.doc('cycles/'+nid).s
   else{db=localDB();const ms=$('msg');ms.hidden=false;ms.dataset.keep='1';
     ms.textContent='وضع محلي: القيود محفوظة على هذا الجهاز فقط. اضغط «⚙ الربط» بالأعلى والصق رمز التوكن حتى يوصل كل شي للمدير.'}
   setWa();
+  setTimeout(()=>askName(false),600);
   let made=false;
   db.doc('meta/state').onSnapshot(s=>{
     const c=s.exists?s.data().cycle:null;
     if(!c){if(!made&&!s.metadata.fromCache&&!isMgr()){made=true;setTimeout(()=>newCycle().catch(()=>{}),0)}return}
-    if(c!==curId){if(prevCur&&!isMgr())toast('تم تصفير القاصة — يوم جديد من الصفر');if(viewId===curId)viewId=c;prevCur=curId=c;render();chk();setTimeout(roll,800)}
+    if(c!==curId){if(prevCur&&!isMgr()){const old=prevCur;toast('تم تصفير القاصة — يوم جديد من الصفر');setTimeout(()=>{const p=all.find(x=>x.id===old);if(p?.approval&&Date.now()-p.approval.at<864e5)ask('وافق المدير ✓','استلم المدير '+(p.approval.by?p.approval.by+' ':'')+fmt(p.approval.got)+' د.ع الساعة '+tFmt(p.approval.at)+'. القاصة الآن صفر.','','طباعة وصل الاستلام').then(v=>{if(v)printDay(p)})},700)}if(viewId===curId)viewId=c;prevCur=curId=c;render();chk();setTimeout(roll,800)}
   },()=>toast('انقطع الاتصال بالبيانات'));
   db.collection('cycles').orderBy('openedAt','desc').limit(400).onSnapshot(s=>{
     clearTimeout(lt);loaded=true;
