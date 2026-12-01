@@ -110,6 +110,7 @@ dialog h3{margin:0 0 8px}
 .tabs button[aria-pressed=true]{background:#0d0d0d;color:#e2c376;border-color:var(--gold)}
 .inst ol{margin:6px 0;padding-inline-start:22px}.inst li{margin:3px 0}
 .top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.role,.hbtn,.top img{flex:none}@media(max-width:600px){.top{gap:8px}.top h1{display:none}.role{padding:2px 8px;font-size:12px}.hbtn{padding:0 9px;min-height:32px;font-size:12.5px}}@media(max-width:380px){.role{display:none}}
+[hidden]{display:none!important}
 .sync{max-width:900px;margin:6px auto 0;font-size:12.5px;color:#bfb39a}.sync.ok{color:#5fd08f}.sync.err{color:#ff8a7a}
 #setDlg label{display:block;font-size:14px;margin:8px 0 4px}#setDlg .note{font-size:13px;color:var(--mut);margin:6px 0}#setDlg a.lnk{color:var(--gold2);font-weight:700;word-break:break-all}
 .arch{cursor:pointer}.arch.cur{background:light-dark(#fbf6e8,#1e1b14);border-radius:8px;padding-inline:8px}
@@ -223,15 +224,11 @@ dialog h3{margin:0 0 8px}
   if(t&&r){try{localStorage.setItem('afaq_gh',JSON.stringify({t:t,repo:r}))}catch(e){}}history.replaceState(null,'',location.pathname+location.search+'#manager')}})();
 window.ROLE = location.hash.indexOf('#manager')===0 ? 'manager' : 'cashier';
 (function(){ // ملف التثبيت على الشاشة الرئيسية
-  var u = location.href, m = location.hash === '#manager';
-  var man = {name: m ? 'صندوق آفاق اليسر — المدير' : 'صندوق آفاق اليسر', short_name: m ? 'صندوق المدير' : 'صندوق اليسر',
-    lang:'ar', dir:'rtl', start_url:u, scope:u.replace(/[#?].*$/,'').replace(/[^/]*$/,''), id:u, display:'standalone',
-    background_color:'#0d0d0d', theme_color:'#0d0d0d',
-    icons:[{src:document.querySelector('link[rel=apple-touch-icon]').href, sizes:'192x192', type:'image/png', purpose:'any'}]};
-  var l = document.createElement('link'); l.rel = 'manifest';
-  l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(man));
+  var m = location.hash.indexOf('#manager')===0;
+  var l = document.createElement('link'); l.rel = 'manifest'; l.href = m ? 'manifest-manager.json' : 'manifest.json';
   document.head.appendChild(l);
   if (m) document.title = 'صندوق آفاق اليسر — المدير';
+  if ('serviceWorker' in navigator) addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}) });
 })();
 </script>
 <script>
