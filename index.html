@@ -34,10 +34,13 @@ header{background:#0d0d0d;color:#f1ece0;padding:14px max(4vw,14px) 0;border-bott
 .top h1{font-size:20px;margin:0;line-height:1.2}
 .top small{display:block;color:#bfb39a;font-size:13px;font-weight:400}
 .role{margin-inline-start:auto;border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:2px 12px;font-size:13px;white-space:nowrap}
-.plaque{max-width:900px;margin:14px auto 0;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:1px;background:#3a3222;border:1px solid #3a3222;border-bottom:0;border-radius:14px 14px 0 0;overflow:hidden}
+.plaque{max-width:900px;margin:14px auto 0;display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#3a3222;border:1px solid #3a3222;border-bottom:0;border-radius:14px 14px 0 0;overflow:hidden}
 .plaque>div{background:#141310;padding:14px 16px}
 .plaque label{display:block;font-size:13px;color:#bfb39a}
 .plaque .big{font-size:clamp(30px,8vw,46px);font-weight:800;color:#e2c376;line-height:1.1}
+.plaque .sub{font-size:13.5px;color:#bfb39a;margin-top:4px}.plaque .sub span{font-weight:700;font-size:15px}
+.seg.cur button[aria-pressed=true]{background:#0d0d0d;color:#e2c376;border-color:var(--gold)}
+.cu{font-size:11.5px;font-weight:700;color:var(--mut);margin-inline-start:3px}
 .plaque .mid{font-size:clamp(18px,4.5vw,24px);font-weight:700}
 .pin{color:#5fd08f}.pout{color:#ff8a7a}
 main{max-width:900px;margin:auto;padding:16px max(4vw,14px) 60px}
@@ -88,11 +91,11 @@ dialog h3{margin:0 0 8px}
 #sheet td{border:1px solid #d9d0bb;padding:5px}
 #sheet .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
 #sheet .tot div{border:1px solid #d9d0bb;border-radius:6px;padding:8px}
-#sheet .tot b{display:block;font-size:17px}
+#sheet .tot b{display:block;font-size:16px}
 #sheet .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:46px;text-align:center}
 #sheet .sig div{border-top:1px solid #888;padding-top:6px}
 @media print{body>*:not(#sheet){display:none!important}#sheet{position:static;width:auto;padding:0}@page{size:A4;margin:14mm}}
-@media(max-width:600px){.plaque{grid-template-columns:1fr 1fr}.plaque>div:first-child{grid-column:1/-1}.row{grid-template-columns:1fr}.top img{height:44px}.top h1{font-size:17px}td,th{font-size:14px}.hide-s{display:none}}
+@media(max-width:600px){.plaque{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}.top img{height:44px}.top h1{font-size:17px}td,th{font-size:14px}.hide-s{display:none}}
 .pager{max-width:900px;margin:10px auto 0;display:flex;align-items:center;gap:8px}
 .pager button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid #3a3222;background:#141310;color:#e2c376;font:700 15px Cairo,sans-serif;cursor:pointer;padding:0 10px}
 .pager button:disabled{opacity:.3;cursor:default}
@@ -136,9 +139,8 @@ dialog h3{margin:0 0 8px}
     <button id="next" aria-label="اليوم التالي">التالي ›</button>
   </div>
   <div class="plaque">
-    <div><label>المتبقي في القاصة</label><div class="big num" id="bal">0</div></div>
-    <div><label>الوارد</label><div class="mid num pin" id="tin">0</div></div>
-    <div><label>الصادر</label><div class="mid num pout" id="tout">0</div></div>
+    <div><label>المتبقي — دينار</label><div class="big num" id="bal">0</div><div class="sub">وارد <span class="num pin" id="tin">0</span> · صادر <span class="num pout" id="tout">0</span></div></div>
+    <div><label>المتبقي — دولار</label><div class="big num" id="balU">$0</div><div class="sub">وارد <span class="num pin" id="tinU">0</span> · صادر <span class="num pout" id="toutU">0</span></div></div>
   </div>
 </header>
 
@@ -160,6 +162,10 @@ dialog h3{margin:0 0 8px}
       <button class="i" id="bIn" aria-pressed="true">وارد +</button>
       <button class="o" id="bOut" aria-pressed="false">صادر −</button>
     </div>
+    <div class="seg cur">
+      <button id="cIQD" aria-pressed="true">دينار د.ع</button>
+      <button id="cUSD" aria-pressed="false">دولار $</button>
+    </div>
     <form id="f" class="row" autocomplete="off">
       <div><input id="amt" inputmode="numeric" placeholder="المبلغ" aria-label="المبلغ"><div class="hint num" id="amtHint"></div></div>
       <div><input id="note" placeholder="البيان (مثال: استلام من زبون / شراء مواد)" aria-label="البيان" maxlength="200"></div>
@@ -178,8 +184,10 @@ dialog h3{margin:0 0 8px}
     <div class="pend" id="mReq" hidden>
       <b style="font-size:17px">طلب تسليم من أمين الصندوق</b>
       <div id="mReqTxt" style="margin:4px 0 8px"></div>
-      <label style="font-size:14px">المبلغ المستلم فعلياً</label>
-      <input id="mAmt" inputmode="numeric" class="num" style="text-align:right">
+      <div class="row" style="grid-template-columns:1fr 1fr"><div><label style="font-size:14px">المستلم فعلياً — دينار</label>
+      <input id="mAmt" inputmode="numeric" class="num" style="text-align:right"></div>
+      <div><label style="font-size:14px">المستلم فعلياً — دولار</label>
+      <input id="mAmtU" inputmode="decimal" class="num" style="text-align:right"></div></div>
       <label style="font-size:14px;display:block;margin-top:8px">ملاحظة (اختياري)</label>
       <input id="mNote" maxlength="200">
       <div class="acts" style="margin-top:10px"><button class="btn gold" id="mOk">موافقة واستلام ✓</button><button class="btn ghost" id="mNo">رفض</button></div>
@@ -268,14 +276,23 @@ const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
 const wa=txt=>'https://wa.me/'+WA_NUM+'?text='+encodeURIComponent(txt);
 const isMgr=()=>window.ROLE==='manager';
 const ls={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
-let db=null,curId=null,viewId=null,all=[],type='in',busy=false,prevCur=null,loaded=false;
+let db=null,curId=null,viewId=null,all=[],type='in',ccy=(()=>{try{return localStorage.getItem('afaq_ccy')==='USD'?'USD':'IQD'}catch{return'IQD'}})(),busy=false,prevCur=null,loaded=false;
 const cur=()=>all.find(c=>c.id===curId)||null;
 const view=()=>all.find(c=>c.id===viewId)||cur();
 
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),3000)}
 function ask(title,body,extra='',yes='تأكيد',noBtn=true){return new Promise(res=>{$('dT').textContent=title;$('dB').textContent=body;$('dX').innerHTML=extra;$('dYes').textContent=yes;$('dNo').hidden=!noBtn;const d=$('dlg');
   const done=v=>{d.close();$('dYes').onclick=$('dNo').onclick=null;res(v)};$('dYes').onclick=()=>done(true);$('dNo').onclick=()=>done(false);d.showModal()})}
-function totals(c){let i=0,o=0;(c?.entries||[]).forEach(e=>e.type==='in'?i+=e.amt:o+=e.amt);const op=+c?.opening||0;return{op,i,o,b:op+i-o}}
+const ecur=e=>e&&e.cur==='USD'?'USD':'IQD';
+const fmtU=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
+const fmtC=(n,c)=>c==='USD'?fmtU(n):fmt(n);
+const money=(n,c)=>c==='USD'?'\u2066$'+fmtU(n)+'\u2069':'\u2067'+fmt(n)+' د.ع\u2069';
+const both=(d,u)=>money(d,'IQD')+(Math.abs(+u||0)>0.004?' + '+money(u,'USD'):'');
+const pnum=v=>+(String(v||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''))||0;
+function totals(c){const r={IQD:{op:+c?.opening||0,i:0,o:0},USD:{op:+c?.openingUSD||0,i:0,o:0}};
+  (c?.entries||[]).forEach(e=>{const x=r[ecur(e)];e.type==='in'?x.i+=e.amt:x.o+=e.amt});
+  for(const k in r){r[k].b=r[k].op+r[k].i-r[k].o;if(k==='USD')for(const f of['i','o','b'])r[k][f]=Math.round(r[k][f]*100)/100}
+  return{...r.IQD,U:r.USD}}
 const stLbl=c=>!c?'':!c.closed&&c.handReq?['بانتظار موافقة المدير','st-wait']:!c.closed?['مفتوحة','st-open']:c.approval?['استلمها المدير ✓','st-done']:c.status==='carried'?['مرحّلة لليوم التالي','st-carry']:c.status==='handed'?['سلّمها أمين الصندوق','st-done']:['استلمها المدير','st-done'];
 
 /* install guide */
@@ -306,14 +323,15 @@ function render(){
   const m=isMgr(),c=view(),isCur=c&&c.id===curId,t=totals(c),es=c?.entries||[];
   $('entry').hidden=m||!isCur;$('mgr').hidden=!m||!isCur;
   document.querySelectorAll('.ent-only').forEach(e=>e.hidden=m||!isCur);
-  $('bal').textContent=fmt(t.b);$('tin').textContent=fmt(t.i);$('tout').textContent=fmt(t.o);
+  $('bal').textContent=fmt(t.b);$('tin').textContent=fmt(t.i+t.op);$('tout').textContent=fmt(t.o);
+  $('balU').textContent='$'+fmtU(t.U.b);$('tinU').textContent=fmtU(t.U.i+t.U.op);$('toutU').textContent=fmtU(t.U.o);
   const rq=isCur?c.handReq:null;
   $('pend').hidden=m||!rq;$('hand').hidden=!!rq;
-  if(rq&&!m)$('pendTxt').textContent='⏳ بانتظار موافقة المدير على استلام '+fmt(rq.amt)+' د.ع — أُرسل الطلب الساعة '+tFmt(rq.at)+'. لا يمكن تسجيل قيود جديدة حتى يوافق المدير أو تلغي الطلب.';
+  if(rq&&!m)$('pendTxt').textContent='⏳ بانتظار موافقة المدير على استلام '+both(rq.amt,rq.amtU)+' — أُرسل الطلب الساعة '+tFmt(rq.at)+'. لا يمكن تسجيل قيود جديدة حتى يوافق المدير أو تلغي الطلب.';
   $('mReq').hidden=!m||!rq;
-  if(rq&&m){$('mReqTxt').textContent='يطلب تسليم '+fmt(rq.amt)+' د.ع — الساعة '+tFmt(rq.at)+' · وارد '+fmt(rq.tin)+' · صادر '+fmt(rq.tout);if(document.activeElement!==$('mAmt')&&$('mAmt').dataset.req!==String(rq.at)){$('mAmt').value=fmt(rq.amt);$('mAmt').dataset.req=rq.at;$('mNote').value=''}}
+  if(rq&&m){$('mReqTxt').textContent='يطلب تسليم '+both(rq.amt,rq.amtU)+' — الساعة '+tFmt(rq.at)+' · وارد '+both(rq.tin,rq.tinU)+' · صادر '+both(rq.tout,rq.toutU);if(document.activeElement!==$('mAmt')&&$('mAmt').dataset.req!==String(rq.at)){$('mAmt').value=fmt(rq.amt);$('mAmtU').value=fmtU(rq.amtU||0);$('mAmt').dataset.req=rq.at;$('mNote').value=''}}
   const ap=c?.approval,rj=isCur&&!rq?c.lastReject:null,dc=$('doc');
-  if(ap){dc.hidden=false;dc.innerHTML='📄 <b>وثيقة استلام رقم '+esc(c.id.slice(1))+'</b><br>'+(ap.reqAt?'طلب أمين الصندوق التسليم: '+esc(dShort(ap.reqAt))+' '+esc(tFmt(ap.reqAt))+' بمبلغ <span class="num">'+fmt(ap.reqAmt)+'</span><br>':'')+'وافق المدير'+(ap.by?' <b>'+esc(ap.by)+'</b>':'')+' واستلم: '+esc(dShort(ap.at))+' '+esc(tFmt(ap.at))+' — المبلغ المستلم <b class="num">'+fmt(ap.got)+'</b> د.ع'+(ap.got!==ap.reqAmt&&ap.reqAt?' (فرق <span class="num">'+fmt(ap.got-ap.reqAmt)+'</span>)':'')+(ap.note?'<br>ملاحظة المدير: '+esc(ap.note):'')}
+  if(ap){dc.hidden=false;dc.innerHTML='📄 <b>وثيقة استلام رقم '+esc(c.id.slice(1))+'</b><br>'+(ap.reqAt?'طلب أمين الصندوق التسليم: '+esc(dShort(ap.reqAt))+' '+esc(tFmt(ap.reqAt))+' بمبلغ <span>'+esc(both(ap.reqAmt,ap.reqAmtU))+'</span><br>':'')+'وافق المدير'+(ap.by?' <b>'+esc(ap.by)+'</b>':'')+' واستلم: '+esc(dShort(ap.at))+' '+esc(tFmt(ap.at))+' — المبلغ المستلم <b>'+esc(both(ap.got,ap.gotU))+'</b>'+((ap.got!==ap.reqAmt||(+ap.gotU||0)!==(+ap.reqAmtU||0))&&ap.reqAt?' (فرق <span>'+esc(both(ap.got-ap.reqAmt,(+ap.gotU||0)-(+ap.reqAmtU||0)))+'</span>)':'')+(ap.note?'<br>ملاحظة المدير: '+esc(ap.note):'')}
   else if(rj&&!m){dc.hidden=false;dc.innerHTML='❌ رفض المدير'+(rj.by?' '+esc(rj.by):'')+' طلب التسليم الساعة '+esc(tFmt(rj.at))+(rj.note?' — '+esc(rj.note):'')}
   else dc.hidden=true;
   const ix=all.findIndex(x=>x.id===c?.id);
@@ -322,15 +340,17 @@ function render(){
   $('cnt').textContent=es.length?es.length+' قيد':'';
   const s=stLbl(c);$('stat').innerHTML=s?`<span class="status ${s[1]}">${esc(s[0])}</span>`:'';
   $('recv').disabled=$('hand').disabled=!isCur||busy;
-  let run=t.op;
-  const opRow=t.op?`<tr><td></td><td class="hide-s"></td><td><b>رصيد مدوّر من اليوم السابق</b></td><td class="n num ci">${fmt(t.op)}</td><td></td><td class="n num hide-s">${fmt(t.op)}</td>${m||!isCur?'':'<td></td>'}</tr>`:'';
-  $('rows').innerHTML=(es.length||t.op)?opRow+es.map((e,k)=>{run+=e.type==='in'?e.amt:-e.amt;return `<tr>
+  const runs={IQD:t.op,USD:t.U.op},tail=m||!isCur?'':'<td></td>';
+  const opRow=(t.op?`<tr><td></td><td class="hide-s"></td><td><b>رصيد مدوّر — دينار</b></td><td class="n num ci">${fmt(t.op)}<span class="cu">د.ع</span></td><td></td><td class="n num hide-s">${fmt(t.op)}<span class="cu">د.ع</span></td>${tail}</tr>`:'')
+    +(t.U.op?`<tr><td></td><td class="hide-s"></td><td><b>رصيد مدوّر — دولار</b></td><td class="n num ci">$${fmtU(t.U.op)}</td><td></td><td class="n num hide-s">$${fmtU(t.U.op)}</td>${tail}</tr>`:'');
+  const cell=(n,c)=>c==='USD'?'$'+fmtU(n):fmt(n)+'<span class="cu">د.ع</span>';
+  $('rows').innerHTML=(es.length||t.op||t.U.op)?opRow+es.map((e,k)=>{const cu=ecur(e);runs[cu]+=e.type==='in'?e.amt:-e.amt;return `<tr>
     <td>${k+1}</td><td class="hide-s num">${esc(tFmt(e.t))}</td><td>${esc(e.note||'—')}</td>
-    <td class="n num ci">${e.type==='in'?fmt(e.amt):''}</td><td class="n num co">${e.type==='out'?fmt(e.amt):''}</td>
-    <td class="n num hide-s">${fmt(run)}</td>${m||!isCur?'':`<td><button class="del" data-id="${esc(e.id)}" aria-label="حذف القيد">×</button></td>`}</tr>`}).join('')
+    <td class="n num ci">${e.type==='in'?cell(e.amt,cu):''}</td><td class="n num co">${e.type==='out'?cell(e.amt,cu):''}</td>
+    <td class="n num hide-s">${cell(runs[cu],cu)}</td>${m||!isCur?'':`<td><button class="del" data-id="${esc(e.id)}" aria-label="حذف القيد">×</button></td>`}</tr>`}).join('')
     :`<tr><td colspan="7" class="empty">${loaded?(isCur?'القاصة صفر — ابدأ بتسجيل أول قيد':'لا توجد قيود في هذا اليوم'):'جارِ التحميل…'}</td></tr>`;
   $('arch').innerHTML=all.length?all.map(x=>{const tt=totals(x),sl=stLbl(x);return `<div class="arch${x.id===c?.id?' cur':''}" data-a="${esc(x.id)}"><div><b>${esc(dFmt(x.openedAt))}</b>
-   <small>وارد <span class="num">${fmt(tt.i+tt.op)}</span> · صادر <span class="num">${fmt(tt.o)}</span> · ${x.closed&&x.status!=='carried'?'مسلَّم <span class="num">'+fmt(x.received)+'</span>':'متبقي <span class="num">'+fmt(tt.b)+'</span>'}</small></div>
+   <small>وارد <span>${esc(both(tt.i+tt.op,tt.U.i+tt.U.op))}</span> · صادر <span>${esc(both(tt.o,tt.U.o))}</span> · ${x.closed&&x.status!=='carried'?'مسلَّم <span>'+esc(both(x.received,x.receivedU))+'</span>':'متبقي <span>'+esc(both(tt.b,tt.U.b))+'</span>'}</small></div>
    <span class="status ${sl[1]}">${esc(sl[0])}</span></div>`}).join(''):'<div class="empty">لا توجد أيام بعد</div>';
   if(!$('msg').dataset.keep)$('msg').hidden=true;
 }
@@ -343,42 +363,45 @@ $('arch').onclick=e=>{const a=e.target.closest('[data-a]');if(a)go(a.dataset.a)}
 /* entry */
 const amtEl=$('amt'),noteEl=$('note');
 const amtVal=()=>+(amtEl.value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g,''))||0;
-function chk(){const a=amtVal();$('amtHint').textContent=a?fmt(a)+' د.ع':'';$('add').disabled=!(a>0&&db&&cur())||busy||!!cur()?.handReq}
+function chk(){const a=amtVal();$('amtHint').textContent=a?money(a,ccy):'';$('add').disabled=!(a>0&&db&&cur())||busy||!!cur()?.handReq}
 amtEl.addEventListener('input',chk);
 const pick=t=>{type=t;$('bIn').setAttribute('aria-pressed',t==='in');$('bOut').setAttribute('aria-pressed',t==='out')};
 $('bIn').onclick=()=>pick('in');$('bOut').onclick=()=>pick('out');
+const pickC=c=>{ccy=c;ls.set('afaq_ccy',c);$('cIQD').setAttribute('aria-pressed',c==='IQD');$('cUSD').setAttribute('aria-pressed',c==='USD');amtEl.setAttribute('inputmode',c==='USD'?'decimal':'numeric');amtEl.placeholder=c==='USD'?'المبلغ بالدولار $':'المبلغ بالدينار';chk()};
+$('cIQD').onclick=()=>pickC('IQD');$('cUSD').onclick=()=>pickC('USD');
 $('f').addEventListener('submit',e=>{e.preventDefault();$('add').click()});
 noteEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('add').click()}});
 $('add').onclick=async()=>{
   const a=amtVal(),c=cur();if(!(a>0)||!c||busy)return;
-  if(type==='out'&&a>totals(c).b&&!(await ask('الصادر أكبر من المتبقي','المتبقي في القاصة '+fmt(totals(c).b)+' فقط. هل تريد التسجيل على أي حال؟')))return;
+  const bl=ccy==='USD'?totals(c).U.b:totals(c).b;
+  if(type==='out'&&a>bl&&!(await ask('الصادر أكبر من المتبقي','المتبقي بالـ'+(ccy==='USD'?'دولار ':'دينار ')+money(bl,ccy)+' فقط. هل تريد التسجيل على أي حال؟')))return;
   busy=true;chk();
-  const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),type,amt:a,note:noteEl.value.trim().slice(0,200)};
-  try{await db.doc('cycles/'+c.id).update({entries:[...(c.entries||[]),e]});amtEl.value='';noteEl.value='';toast('تم تسجيل '+(type==='in'?'وارد':'صادر')+' '+fmt(a));amtEl.focus()}
+  const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),type,amt:ccy==='USD'?Math.round(a*100)/100:a,cur:ccy,note:noteEl.value.trim().slice(0,200)};
+  try{await db.doc('cycles/'+c.id).update({entries:[...(c.entries||[]),e]});amtEl.value='';noteEl.value='';toast('تم تسجيل '+(type==='in'?'وارد':'صادر')+' '+money(a,ccy));amtEl.focus()}
   catch{toast('تعذّر الحفظ، حاول مجدداً')}
   busy=false;chk();
 };
 $('rows').addEventListener('click',async ev=>{
   const b=ev.target.closest('.del'),c=cur();if(!b||isMgr()||!c)return;
   const e=(c.entries||[]).find(x=>x.id===b.dataset.id);if(!e)return;
-  if(!(await ask('حذف القيد','حذف '+(e.type==='in'?'وارد':'صادر')+' بمبلغ '+fmt(e.amt)+' — '+(e.note||'بدون بيان')+'؟')))return;
+  if(!(await ask('حذف القيد','حذف '+(e.type==='in'?'وارد':'صادر')+' بمبلغ '+money(e.amt,ecur(e))+' — '+(e.note||'بدون بيان')+'؟')))return;
   try{await db.doc('cycles/'+c.id).update({entries:c.entries.filter(x=>x.id!==e.id)});toast('تم الحذف')}catch{toast('تعذّر الحذف')}
 });
 
 /* close a day and open a new one */
-async function closeDay(status,received,note,opening=0,extra={}){
+async function closeDay(status,received,note,opening=0,extra={},receivedU=0,openingUSD=0){
   const c=cur(),t=totals(c),nid='c'+Date.now();
-  await db.doc('cycles/'+c.id).update({closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,received,recvNote:note,handReq:null,...extra});
-  await db.doc('cycles/'+nid).set({openedAt:Date.now(),opening,entries:[],closed:false});
+  await db.doc('cycles/'+c.id).update({closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,tinU:t.U.i,toutU:t.U.o,balU:t.U.b,received,receivedU,recvNote:note,handReq:null,...extra});
+  await db.doc('cycles/'+nid).set({openedAt:Date.now(),opening,openingUSD,entries:[],closed:false});
   await db.doc('meta/state').set({cycle:nid});
   return{t,c};
 }
 $('hand').onclick=async()=>{
   const c=cur();if(!c||busy||c.handReq)return;const t=totals(c);
-  if(!(await ask('طلب تسليم للمدير','سيُرسل طلب للمدير لاستلام '+fmt(t.b)+' د.ع. القاصة تتصفر بعد موافقة المدير فقط، ويطلعلك وصل استلام موثّق.','','إرسال الطلب')))return;
+  if(!(await ask('طلب تسليم للمدير','سيُرسل طلب للمدير لاستلام '+both(t.b,t.U.b)+'. القاصة تتصفر بعد موافقة المدير فقط، ويطلعلك وصل استلام موثّق.','','إرسال الطلب')))return;
   busy=true;render();
-  try{await db.doc('cycles/'+c.id).update({handReq:{at:Date.now(),amt:t.b,tin:t.i+t.op,tout:t.o},lastReject:null});busy=false;render();
-    const txt='طلب تسليم صندوق آفاق اليسر\n'+dFmt(c.openedAt)+'\nالوارد: '+fmt(t.i+t.op)+'\nالصادر: '+fmt(t.o)+'\nالمبلغ: '+fmt(t.b)+' د.ع\nيرجى فتح صندوق المدير والموافقة على الاستلام.';
+  try{await db.doc('cycles/'+c.id).update({handReq:{at:Date.now(),amt:t.b,tin:t.i+t.op,tout:t.o,amtU:t.U.b,tinU:t.U.i+t.U.op,toutU:t.U.o},lastReject:null});busy=false;render();
+    const txt='طلب تسليم صندوق آفاق اليسر\n'+dFmt(c.openedAt)+'\nالوارد: '+both(t.i+t.op,t.U.i+t.U.op)+'\nالصادر: '+both(t.o,t.U.o)+'\nالمبلغ: '+both(t.b,t.U.b)+'\nيرجى فتح صندوق المدير والموافقة على الاستلام.';
     await ask('تم إرسال الطلب ✓','بانتظار موافقة المدير. أبلغه بالواتساب:','<a class="wa" href="'+esc(wa(txt))+'" target="_blank" rel="noopener">إرسال إشعار للمدير</a>','إغلاق',false);
   }catch{busy=false;render();toast('تعذّر إرسال الطلب، حاول مجدداً')}
 };
@@ -386,10 +409,10 @@ $('pendCancel').onclick=async()=>{const c=cur();if(!c?.handReq)return;
   if(!(await ask('إلغاء طلب التسليم','هل تريد سحب طلب التسليم؟')))return;
   try{await db.doc('cycles/'+c.id).update({handReq:null});toast('تم إلغاء الطلب')}catch{toast('تعذّر الإلغاء')}};
 $('mOk').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}const c=cur(),rq=c?.handReq;if(!rq||busy)return;
-  const got=+($('mAmt').value.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.-]/g,''))||0,note=$('mNote').value.trim().slice(0,200);
-  if(!(await ask('تأكيد الاستلام','تأكيد استلام '+fmt(got)+' د.ع وتصفير القاصة؟','','موافقة')))return;
+  const got=pnum($('mAmt').value),gotU=Math.round(pnum($('mAmtU').value)*100)/100,note=$('mNote').value.trim().slice(0,200);
+  if(!(await ask('تأكيد الاستلام','تأكيد استلام '+both(got,gotU)+' وتصفير القاصة؟','','موافقة')))return;
   busy=true;render();
-  try{await closeDay('received',got,note,0,{approval:{at:Date.now(),reqAt:rq.at,reqAmt:rq.amt,got,note,by:mgrName()}});toast('تمت الموافقة — القاصة صفر')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
+  try{await closeDay('received',got,note,0,{approval:{at:Date.now(),reqAt:rq.at,reqAmt:rq.amt,reqAmtU:rq.amtU||0,got,gotU,note,by:mgrName()}},gotU,0);toast('تمت الموافقة — القاصة صفر')}catch{toast('تعذّر الحفظ، حاول مجدداً')}
   busy=false;render()};
 $('mNo').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}const c=cur();if(!c?.handReq)return;
   const ok=await ask('رفض طلب التسليم','سبب الرفض (يظهر لأمين الصندوق):','<input id="rjN" maxlength="200" placeholder="مثال: المبلغ ناقص، راجع القيود">','رفض');if(!ok)return;
@@ -397,11 +420,11 @@ $('mNo').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())retu
   try{await db.doc('cycles/'+c.id).update({handReq:null,lastReject:{at:Date.now(),note,by:mgrName()}});toast('تم رفض الطلب')}catch{toast('تعذّر الحفظ')}};
 $('recv').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())return}
   const c=cur();if(!c||busy)return;const t=totals(c);
-  const ok=await ask('استلام القاصة','المتبقي حسب القيود: '+fmt(t.b)+' د.ع. بعد التأكيد يُغلق هذا اليوم وتبدأ القاصة من الصفر.',
-   '<label style="font-size:14px">المبلغ المستلم فعلياً</label><input id="rAmt" inputmode="numeric" class="num" style="text-align:right" value="'+esc(fmt(t.b))+'"><label style="font-size:14px;display:block;margin-top:8px">ملاحظة (اختياري)</label><input id="rNote" maxlength="200">','استلام وتصفير');
+  const ok=await ask('استلام القاصة','المتبقي حسب القيود: '+both(t.b,t.U.b)+'. بعد التأكيد يُغلق هذا اليوم وتبدأ القاصة من الصفر.',
+   '<label style="font-size:14px">المستلم فعلياً — دينار</label><input id="rAmt" inputmode="numeric" class="num" style="text-align:right" value="'+esc(fmt(t.b))+'"><label style="font-size:14px;display:block;margin-top:8px">المستلم فعلياً — دولار</label><input id="rAmtU" inputmode="decimal" class="num" style="text-align:right" value="'+esc(fmtU(t.U.b))+'"><label style="font-size:14px;display:block;margin-top:8px">ملاحظة (اختياري)</label><input id="rNote" maxlength="200">','استلام وتصفير');
   if(!ok)return;
-  const got=+($('rAmt').value.replace(/[^\d.-]/g,''))||0,note=$('rNote').value.trim().slice(0,200);
-  busy=true;try{await closeDay('received',got,note,0,{approval:{at:Date.now(),got,note,reqAmt:t.b,by:mgrName()}});toast('تم الاستلام — القاصة صفر')}catch{toast('تعذّر الإغلاق، حاول مجدداً')}busy=false;render();
+  const got=pnum($('rAmt').value),gotU=Math.round(pnum($('rAmtU').value)*100)/100,note=$('rNote').value.trim().slice(0,200);
+  busy=true;try{await closeDay('received',got,note,0,{approval:{at:Date.now(),got,gotU,note,reqAmt:t.b,reqAmtU:t.U.b,by:mgrName()}},gotU,0);toast('تم الاستلام — القاصة صفر')}catch{toast('تعذّر الإغلاق، حاول مجدداً')}busy=false;render();
 };
 /* day by day: open day from an earlier date rolls over with its balance carried */
 let rolling=false;
@@ -409,8 +432,8 @@ async function roll(){
   const c=cur();if(rolling||!db||isMgr()||!c||c.closed||c.handReq||sameDay(c.openedAt,Date.now()))return;
   rolling=true;
   try{const t=totals(c);
-    if(!(c.entries||[]).length&&!t.op)await db.doc('cycles/'+c.id).update({openedAt:Date.now()});
-    else{await closeDay('carried',0,'رُحّل الرصيد لليوم التالي',t.b);toast('بدأ يوم جديد — رُحّل رصيد أمس '+fmt(t.b))}
+    if(!(c.entries||[]).length&&!t.op&&!t.U.op)await db.doc('cycles/'+c.id).update({openedAt:Date.now()});
+    else{await closeDay('carried',0,'رُحّل الرصيد لليوم التالي',t.b,{},0,t.U.b);toast('بدأ يوم جديد — رُحّل رصيد أمس '+both(t.b,t.U.b))}
   }catch{}rolling=false;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(roll,500)});
@@ -418,18 +441,23 @@ setInterval(roll,60000);
 
 /* A4 print */
 function sheetHTML(c){
-  const t=totals(c);let run=t.op;const s=stLbl(c);
+  const t=totals(c),s=stLbl(c),runs={IQD:t.op,USD:t.U.op},hasU=!!(t.U.op||t.U.i||t.U.o);
+  const cell=(n,cu)=>cu==='USD'?'$'+fmtU(n):fmt(n)+' د.ع';
+  const ap=c.approval;
   return `<div class="sh"><img src="${LOGO}" alt=""><div><h2>شركة آفاق اليسر — كشف صندوق يومي</h2>
    <div class="meta">${esc(dFmt(c.openedAt))} · ${esc(s[0]||'')}${c.closed?' · '+esc(dShort(c.closedAt))+' '+esc(tFmt(c.closedAt)):''}</div></div></div>
    <table><thead><tr><th>#</th><th>الوقت</th><th>البيان</th><th>وارد</th><th>صادر</th><th>الرصيد</th></tr></thead><tbody>
-   ${t.op?`<tr><td></td><td></td><td>رصيد مدوّر من اليوم السابق</td><td class="num">${fmt(t.op)}</td><td></td><td class="num">${fmt(t.op)}</td></tr>`:''}
-   ${(c.entries||[]).map((e,k)=>{run+=e.type==='in'?e.amt:-e.amt;return `<tr><td>${k+1}</td><td class="num">${esc(tFmt(e.t))}</td><td>${esc(e.note||'—')}</td>
-   <td class="num">${e.type==='in'?fmt(e.amt):''}</td><td class="num">${e.type==='out'?fmt(e.amt):''}</td><td class="num">${fmt(run)}</td></tr>`}).join('')||(t.op?'':'<tr><td colspan="6" style="text-align:center">لا توجد قيود</td></tr>')}
-   <tr style="font-weight:700;background:#faf7ef"><td colspan="3">المجموع</td><td class="num">${fmt(t.i+t.op)}</td><td class="num">${fmt(t.o)}</td><td class="num">${fmt(t.b)}</td></tr></tbody></table>
-   <div class="tot"><div>إجمالي الوارد<b class="num">${fmt(t.i+t.op)}</b></div><div>إجمالي الصادر<b class="num">${fmt(t.o)}</b></div><div>المتبقي<b class="num">${fmt(t.b)}</b></div></div>
-   ${c.approval?`<div style="margin-top:12px;border:1.5px solid #c9a24a;border-radius:6px;padding:8px 10px"><b>وثيقة استلام رقم ${esc(c.id.slice(1))}</b><br>${c.approval.reqAt?`طلب التسليم: ${esc(dShort(c.approval.reqAt))} ${esc(tFmt(c.approval.reqAt))} — المبلغ <span class="num">${fmt(c.approval.reqAmt)}</span><br>`:''}موافقة المدير${c.approval.by?' <b>'+esc(c.approval.by)+'</b>':''} الإلكترونية: ${esc(dShort(c.approval.at))} ${esc(tFmt(c.approval.at))} — المبلغ المستلم <b class="num">${fmt(c.approval.got)}</b> د.ع${c.approval.note?'<br>ملاحظة المدير: '+esc(c.approval.note):''}</div>`:''}
-   ${c.closed&&c.status!=='carried'?`<p style="margin-top:12px">المبلغ المسلَّم للمدير: <b class="num">${fmt(c.received)}</b> د.ع${c.recvNote?' — '+esc(c.recvNote):''}</p>`:''}
-   <div class="sig"><div>توقيع أمين الصندوق</div><div>توقيع المدير (المستلم)${c.approval?.by?': '+esc(c.approval.by):''}</div></div>`;
+   ${t.op?`<tr><td></td><td></td><td>رصيد مدوّر — دينار</td><td class="num">${cell(t.op,'IQD')}</td><td></td><td class="num">${cell(t.op,'IQD')}</td></tr>`:''}
+   ${t.U.op?`<tr><td></td><td></td><td>رصيد مدوّر — دولار</td><td class="num">${cell(t.U.op,'USD')}</td><td></td><td class="num">${cell(t.U.op,'USD')}</td></tr>`:''}
+   ${(c.entries||[]).map((e,k)=>{const cu=ecur(e);runs[cu]+=e.type==='in'?e.amt:-e.amt;return `<tr><td>${k+1}</td><td class="num">${esc(tFmt(e.t))}</td><td>${esc(e.note||'—')}</td>
+   <td class="num">${e.type==='in'?cell(e.amt,cu):''}</td><td class="num">${e.type==='out'?cell(e.amt,cu):''}</td><td class="num">${cell(runs[cu],cu)}</td></tr>`}).join('')||(t.op||t.U.op?'':'<tr><td colspan="6" style="text-align:center">لا توجد قيود</td></tr>')}
+   <tr style="font-weight:700;background:#faf7ef"><td colspan="3">المجموع — دينار</td><td class="num">${cell(t.i+t.op,'IQD')}</td><td class="num">${cell(t.o,'IQD')}</td><td class="num">${cell(t.b,'IQD')}</td></tr>
+   ${hasU?`<tr style="font-weight:700;background:#faf7ef"><td colspan="3">المجموع — دولار</td><td class="num">${cell(t.U.i+t.U.op,'USD')}</td><td class="num">${cell(t.U.o,'USD')}</td><td class="num">${cell(t.U.b,'USD')}</td></tr>`:''}
+   </tbody></table>
+   <div class="tot"><div>إجمالي الوارد<b class="num">${cell(t.i+t.op,'IQD')}</b>${hasU?`<b class="num">${cell(t.U.i+t.U.op,'USD')}</b>`:''}</div><div>إجمالي الصادر<b class="num">${cell(t.o,'IQD')}</b>${hasU?`<b class="num">${cell(t.U.o,'USD')}</b>`:''}</div><div>المتبقي<b class="num">${cell(t.b,'IQD')}</b>${hasU?`<b class="num">${cell(t.U.b,'USD')}</b>`:''}</div></div>
+   ${ap?`<div style="margin-top:12px;border:1.5px solid #c9a24a;border-radius:6px;padding:8px 10px"><b>وثيقة استلام رقم ${esc(c.id.slice(1))}</b><br>${ap.reqAt?`طلب التسليم: ${esc(dShort(ap.reqAt))} ${esc(tFmt(ap.reqAt))} — المبلغ <span>${esc(both(ap.reqAmt,ap.reqAmtU))}</span><br>`:''}موافقة المدير${ap.by?' <b>'+esc(ap.by)+'</b>':''} الإلكترونية: ${esc(dShort(ap.at))} ${esc(tFmt(ap.at))} — المبلغ المستلم <b>${esc(both(ap.got,ap.gotU))}</b>${ap.note?'<br>ملاحظة المدير: '+esc(ap.note):''}</div>`:''}
+   ${c.closed&&c.status!=='carried'?`<p style="margin-top:12px">المبلغ المسلَّم للمدير: <b>${esc(both(c.received,c.receivedU))}</b>${c.recvNote?' — '+esc(c.recvNote):''}</p>`:''}
+   <div class="sig"><div>توقيع أمين الصندوق</div><div>توقيع المدير (المستلم)${ap?.by?': '+esc(ap.by):''}</div></div>`;
 }
 function printDay(c){
   $('sheet').innerHTML=sheetHTML(c);
@@ -563,13 +591,13 @@ async function newCycle(){const nid='c'+Date.now();await db.doc('cycles/'+nid).s
   if(gc){db=ghDB(gc.t,gc.repo)}
   else{db=localDB();const ms=$('msg');ms.hidden=false;ms.dataset.keep='1';
     ms.textContent='وضع محلي: القيود محفوظة على هذا الجهاز فقط. اضغط «⚙ الربط» بالأعلى والصق رمز التوكن حتى يوصل كل شي للمدير.'}
-  setWa();
+  setWa();pickC(ccy);
   setTimeout(()=>askName(false),600);
   let made=false;
   db.doc('meta/state').onSnapshot(s=>{
     const c=s.exists?s.data().cycle:null;
     if(!c){if(!made&&!s.metadata.fromCache&&!isMgr()){made=true;setTimeout(()=>newCycle().catch(()=>{}),0)}return}
-    if(c!==curId){if(prevCur&&!isMgr()){const old=prevCur;toast('تم تصفير القاصة — يوم جديد من الصفر');setTimeout(()=>{const p=all.find(x=>x.id===old);if(p?.approval&&Date.now()-p.approval.at<864e5)ask('وافق المدير ✓','استلم المدير '+(p.approval.by?p.approval.by+' ':'')+fmt(p.approval.got)+' د.ع الساعة '+tFmt(p.approval.at)+'. القاصة الآن صفر.','','طباعة وصل الاستلام').then(v=>{if(v)printDay(p)})},700)}if(viewId===curId)viewId=c;prevCur=curId=c;render();chk();setTimeout(roll,800)}
+    if(c!==curId){if(prevCur&&!isMgr()){const old=prevCur;toast('تم تصفير القاصة — يوم جديد من الصفر');setTimeout(()=>{const p=all.find(x=>x.id===old);if(p?.approval&&Date.now()-p.approval.at<864e5)ask('وافق المدير ✓','استلم المدير '+(p.approval.by?p.approval.by+' ':'')+both(p.approval.got,p.approval.gotU)+' الساعة '+tFmt(p.approval.at)+'. القاصة الآن صفر.','','طباعة وصل الاستلام').then(v=>{if(v)printDay(p)})},700)}if(viewId===curId)viewId=c;prevCur=curId=c;render();chk();setTimeout(roll,800)}
   },()=>toast('انقطع الاتصال بالبيانات'));
   db.collection('cycles').orderBy('openedAt','desc').limit(400).onSnapshot(s=>{
     clearTimeout(lt);loaded=true;
