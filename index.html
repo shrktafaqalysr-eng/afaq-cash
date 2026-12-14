@@ -349,7 +349,7 @@ function render(){
     <td class="n num ci">${e.type==='in'?cell(e.amt,cu):''}</td><td class="n num co">${e.type==='out'?cell(e.amt,cu):''}</td>
     <td class="n num hide-s">${cell(runs[cu],cu)}</td>${m||!isCur?'':`<td><button class="del" data-id="${esc(e.id)}" aria-label="حذف القيد">×</button></td>`}</tr>`}).join('')
     :`<tr><td colspan="7" class="empty">${loaded?(isCur?'القاصة صفر — ابدأ بتسجيل أول قيد':'لا توجد قيود في هذا اليوم'):'جارِ التحميل…'}</td></tr>`;
-  $('arch').innerHTML=all.length?all.map(x=>{const tt=totals(x),sl=stLbl(x);return `<div class="arch${x.id===c?.id?' cur':''}" data-a="${esc(x.id)}"><div><b>${esc(dFmt(x.openedAt))}</b>
+  $('arch').innerHTML=all.length?all.filter(x=>x.status!=='void'||x.id===c?.id).map(x=>{const tt=totals(x),sl=stLbl(x);return `<div class="arch${x.id===c?.id?' cur':''}" data-a="${esc(x.id)}"><div><b>${esc(dFmt(x.openedAt))}</b>
    <small>وارد <span>${esc(both(tt.i+tt.op,tt.U.i+tt.U.op))}</span> · صادر <span>${esc(both(tt.o,tt.U.o))}</span> · ${x.closed&&x.status!=='carried'?'مسلَّم <span>'+esc(both(x.received,x.receivedU))+'</span>':'متبقي <span>'+esc(both(tt.b,tt.U.b))+'</span>'}</small></div>
    <span class="status ${sl[1]}">${esc(sl[0])}</span></div>`}).join(''):'<div class="empty">لا توجد أيام بعد</div>';
   if(!$('msg').dataset.keep)$('msg').hidden=true;
@@ -391,9 +391,10 @@ $('rows').addEventListener('click',async ev=>{
 /* close a day and open a new one */
 async function closeDay(status,received,note,opening=0,extra={},receivedU=0,openingUSD=0){
   const c=cur(),t=totals(c),nid='c'+Date.now();
-  await db.doc('cycles/'+c.id).update({closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,tinU:t.U.i,toutU:t.U.o,balU:t.U.b,received,receivedU,recvNote:note,handReq:null,...extra});
-  await db.doc('cycles/'+nid).set({openedAt:Date.now(),opening,openingUSD,entries:[],closed:false});
-  await db.doc('meta/state').set({cycle:nid});
+  const upd={closed:true,status,closedAt:Date.now(),tin:t.i,tout:t.o,bal:t.b,tinU:t.U.i,toutU:t.U.o,balU:t.U.b,received,receivedU,recvNote:note,handReq:null,...extra},
+        nw={openedAt:Date.now(),opening,openingUSD,entries:[],closed:false};
+  if(db.closeGroup){await db.closeGroup([{k:'upd',p:'cycles/'+c.id,d:upd},{k:'set',p:'cycles/'+nid,d:nw},{k:'set',p:'meta/state',d:{cycle:nid}}])}
+  else{await db.doc('cycles/'+c.id).update(upd);await db.doc('cycles/'+nid).set(nw);await db.doc('meta/state').set({cycle:nid})}
   return{t,c};
 }
 $('hand').onclick=async()=>{
@@ -430,12 +431,31 @@ $('recv').onclick=async()=>{if(!mgrName()){await askName(true);if(!mgrName())ret
 let rolling=false;
 async function roll(){
   const c=cur();if(rolling||!db||isMgr()||!c||c.closed||c.handReq||sameDay(c.openedAt,Date.now()))return;
+  if(db.ready&&!db.ready())return;
   rolling=true;
   try{const t=totals(c);
     if(!(c.entries||[]).length&&!t.op&&!t.U.op)await db.doc('cycles/'+c.id).update({openedAt:Date.now()});
     else{await closeDay('carried',0,'رُحّل الرصيد لليوم التالي',t.b,{},0,t.U.b);toast('بدأ يوم جديد — رُحّل رصيد أمس '+both(t.b,t.U.b))}
   }catch{}rolling=false;
 }
+let repairing=false;
+async function repair(){
+  if(repairing||!db||isMgr()||(db.ready&&!db.ready()))return;
+  const bad=all.filter(x=>x.approval&&x.status==='carried');if(!bad.length)return;
+  repairing=true;
+  try{for(const x of bad){
+    const t=totals(x),ap=x.approval,wrongAt=+x.closedAt||0;
+    const remI=Math.max(0,t.b-(+ap.got||0)),remU=Math.max(0,Math.round((t.U.b-(+ap.gotU||0))*100)/100);
+    const r=all.filter(y=>y.id!==x.id&&Math.abs((+y.openedAt||0)-wrongAt)<15000).sort((a,b)=>a.openedAt-b.openedAt)[0];
+    await db.doc('cycles/'+x.id).update({status:'received',received:+ap.got||0,receivedU:+ap.gotU||0,closedAt:ap.at,tin:t.i,tout:t.o,bal:t.b,tinU:t.U.i,toutU:t.U.o,balU:t.U.b,recvNote:ap.note||'',fixedAt:Date.now()});
+    if(r)await db.doc('cycles/'+r.id).update({opening:remI,openingUSD:remU});
+    const orphan=all.find(y=>y.id!==x.id&&y.id!==(r&&r.id)&&y.id!==curId&&!y.closed&&!(y.entries||[]).length&&Math.abs((+y.openedAt||0)-(+ap.at||0))<15000);
+    if(orphan)await db.doc('cycles/'+orphan.id).update({closed:true,status:'void'});
+    toast('تم تصحيح يوم '+dShort(x.openedAt)+' — المدير استلمه والقاصة صُفّرت');
+  }}catch{}
+  repairing=false;
+}
+setInterval(repair,5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(roll,500)});
 setInterval(roll,60000);
 
@@ -475,28 +495,29 @@ const ghH=t=>({Authorization:'Bearer '+t,Accept:'application/vnd.github+json'});
 function setSync(cls,txt){const e=$('sync');e.className='sync '+cls;e.textContent='● '+txt}
 function ghDB(tok,repo){
   const API=GH+'/repos/'+repo+'/contents/data.json',H=ghH(tok),CK='afaq_gh_cache';
-  let base={},S={},sha=null,etag=null,pending=[],flushing=false,synced=false;const subs=new Set();
+  let base={},S={},sha=null,etag=null,pending=[],flushing=false,synced=false,lastPull=0;const subs=new Set();
   try{const c=JSON.parse(localStorage.getItem(CK)||'null');if(c&&c.repo===repo){base=c.base||{};sha=c.sha||null;pending=c.pending||[]}}catch{}
   const cl=o=>JSON.parse(JSON.stringify(o));
   const apply=(T,op)=>{if(op.k==='set')T[op.p]=op.d;else T[op.p]={...(T[op.p]||{}),...op.d}};
-  const rebuild=()=>{const T=cl(base);pending.forEach(op=>apply(T,op));S=T};
+  const applyAll=(T,ops)=>{const skip=new Set();for(const op of ops){if(op.g&&skip.has(op.g))continue;if(op.cond&&T[op.cond]&&T[op.cond].closed){skip.add(op.g);continue}apply(T,op)}return T};
+  const rebuild=()=>{S=applyAll(cl(base),pending)};
   const persist=()=>{try{localStorage.setItem(CK,JSON.stringify({repo,base,sha,pending}))}catch{}};
   const fire=()=>subs.forEach(f=>setTimeout(f,0));
   rebuild();
   async function pull(force){
     const h={...H};if(etag&&!force)h['If-None-Match']=etag;
     const r=await fetch(API,{headers:h,cache:'no-store'});
-    if(r.status===304){synced=true;return}
+    if(r.status===304){synced=true;lastPull=Date.now();return}
     if(r.status===404){base={};sha=null;etag=null}
     else{if(!r.ok)throw new Error(r.status);etag=r.headers.get('ETag');const j=await r.json();let txt=j.content?dec(j.content):'';
       if(!txt&&j.size){const r2=await fetch(API,{headers:{...H,Accept:'application/vnd.github.raw'},cache:'no-store'});txt=await r2.text()}
       base=txt?JSON.parse(txt):{};sha=j.sha}
-    const first=!synced;synced=true;rebuild();persist();fire();if(first)flush();
+    const first=!synced;synced=true;lastPull=Date.now();rebuild();persist();fire();if(first)flush();
   }
   async function flush(){
     if(flushing||!pending.length||!synced)return;flushing=true;setSync('','جارِ المزامنة…');
     try{for(let i=0;i<6&&pending.length;i++){
-      const n=pending.length,T=cl(base);pending.slice(0,n).forEach(op=>apply(T,op));
+      const n=pending.length,T=applyAll(cl(base),pending.slice(0,n));
       const body={message:'تحديث الصندوق '+new Date().toLocaleString('en-GB'),content:enc(JSON.stringify(T))};if(sha)body.sha=sha;
       const r=await fetch(API,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
       if(r.ok){const j=await r.json();sha=j.content.sha;base=T;pending=pending.slice(n);etag=null;persist();continue}
@@ -509,13 +530,15 @@ function ghDB(tok,repo){
   const tick=()=>{if(flushing||pending.length){flush();return}pull().then(()=>setSync('ok','متزامن ويا المدير — '+tFmt(Date.now()))).catch(()=>setSync('err','غير متصل — راح يعيد المحاولة'))};
   setInterval(tick,7000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
   setSync('','جارِ الاتصال…');pull(true).then(()=>setSync('ok','متزامن ويا المدير — '+tFmt(Date.now()))).catch(()=>{setSync('err','تعذّر الاتصال — تأكد من الرمز');synced=true;fire()});
-  const write=op=>{pending.push(op);rebuild();persist();fire();flush();return Promise.resolve()};
+  const write=(...ops)=>{pending.push(...ops);rebuild();persist();fire();flush();return Promise.resolve()};
   const snap=p=>({id:p.split('/').pop(),exists:p in S,data:()=>S[p],metadata:{fromCache:!synced}});
   const doc=p=>({set:d=>write({k:'set',p,d:cl(d)}),update:d=>{if(!(p in S))return Promise.reject(new Error('missing'));return write({k:'upd',p,d:cl(d)})},
     onSnapshot(n){const f=()=>n(snap(p));subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}});
   const q=(c,o)=>({orderBy:(f,d)=>q(c,{f,d}),limit:()=>q(c,o),onSnapshot(n){const f=()=>{let docs=Object.keys(S).filter(k=>k.startsWith(c+'/')&&k.split('/').length===2).map(snap);
     if(o)docs.sort((a,b)=>(a.data()[o.f]-b.data()[o.f])*(o.d==='desc'?-1:1));n({docs,metadata:{fromCache:!synced}})};subs.add(f);setTimeout(f,0);return()=>subs.delete(f)}});
-  return{doc,collection:c=>q(c),sync:async()=>{for(let k=0;k<20&&(flushing||pending.length);k++){flush();await new Promise(z=>setTimeout(z,500))}await pull(true)}};
+  return{doc,collection:c=>q(c),ready:()=>synced&&lastPull>0&&Date.now()-lastPull<30000,
+    closeGroup:ops=>{const g='g'+Date.now()+Math.random().toString(36).slice(2,5);return write(...ops.map((o,i)=>({...o,d:cl(o.d),g,...(i===0?{cond:o.p}:{})})))},
+    sync:async()=>{for(let k=0;k<20&&(flushing||pending.length);k++){flush();await new Promise(z=>setTimeout(z,500))}await pull(true)}};
 }
 $('refresh').onclick=async()=>{const b=$('refresh');b.disabled=true;b.textContent='⟳ جارِ التحديث…';
   try{if(db?.sync)await db.sync()}catch{}
@@ -601,7 +624,7 @@ async function newCycle(){const nid='c'+Date.now();await db.doc('cycles/'+nid).s
   },()=>toast('انقطع الاتصال بالبيانات'));
   db.collection('cycles').orderBy('openedAt','desc').limit(400).onSnapshot(s=>{
     clearTimeout(lt);loaded=true;
-    all=s.docs.map(d=>({id:d.id,...d.data()}));if(!viewId)viewId=curId;render();chk();
+    all=s.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.status!=='void');if(!viewId)viewId=curId;render();chk();
   },()=>toast('انقطع الاتصال بالبيانات'));
 })();
 }
